@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Couple Play</title>
+<style>
+:root{--bg:#fff9f6;--card:#fff;--ink:#514b58;--muted:#8e8792;--pink:#f2cbd5;--pink2:#fae8ec;--lav:#e9e2f5;--mint:#dff0e8;--line:#f0e5e7;--accent:#b87991;--shadow:0 8px 28px #6d536012}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#fff9f6,#f7f3fb);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);min-height:100vh}
+main{max-width:760px;margin:auto;padding:22px 16px 48px}.brand{text-align:center;padding:12px 0 20px}.brand .heart{font-size:34px}.brand h1{margin:4px 0;font-size:28px;letter-spacing:-1px}.brand p{margin:0;color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:19px;margin:13px 0;box-shadow:var(--shadow)}
+h2{font-size:18px;margin:0 0 12px}h3{margin:0 0 8px;font-size:16px}.muted{color:var(--muted);font-size:13px}
+input{width:100%;border:1px solid var(--line);border-radius:13px;padding:13px 14px;font:inherit;color:var(--ink);background:#fffdfd;margin:6px 0 10px;text-transform:none}
+button{border:0;border-radius:14px;padding:12px 16px;font:600 14px system-ui;cursor:pointer;background:var(--pink2);color:#765565}
+button.primary{background:var(--accent);color:white}button.soft{background:var(--lav);color:#655b78}button.mint{background:var(--mint);color:#4f7565}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1}.hidden{display:none!important}
+.pill{display:inline-block;background:var(--pink2);padding:6px 11px;border-radius:99px;font-size:12px;color:#8b6475;margin:2px}
+.roomcode{font-size:28px;font-weight:800;letter-spacing:5px;color:var(--accent);text-align:center;padding:8px}
+.players{display:flex;gap:10px}.player{flex:1;background:#fff9fb;border:1px solid var(--line);border-radius:15px;padding:12px;text-align:center}.player b{display:block;margin-top:4px}
+.gamegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.gamechoice{padding:16px 10px;text-align:center;background:#fff8fa;border:1px solid var(--line);border-radius:16px}.gamechoice .emoji{font-size:26px;display:block;margin-bottom:6px}
+.question{font-size:21px;line-height:1.4;text-align:center;padding:20px 8px}.answers{display:grid;gap:9px}.answers button{background:#f5f0fa;text-align:left;padding:14px}
+.memory{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tile{aspect-ratio:1/1;padding:0;font-size:26px;background:#f1eaf7;border-radius:14px}.tile.open{background:#fff0f3}
+.status{padding:10px 12px;background:#f7f3fb;border-radius:12px;font-size:13px;margin:10px 0}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}.smallbtn{padding:8px 11px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding-top:12px}
+@media(max-width:420px){main{padding:14px 12px 35px}.card{padding:15px}.question{font-size:19px}.gamegrid{gap:8px}}
+</style>
+</head>
+<body><main>
+<header class="brand"><div class="heart">♡</div><h1>Couple Play</h1><p>main bareng, meski beda perangkat</p></header>
+<section id="setup" class="card">
+<h2>Masuk ke permainan</h2>
+<label class="muted">Nama panggilan kamu</label><input id="name" maxlength="18" placeholder="Contoh: Tuan">
+<div class="row"><button class="primary" id="create">Buat room</button><button class="soft" id="showJoin">Gabung room</button></div>
+<div id="joinBox" class="hidden" style="margin-top:14px"><label class="muted">Kode room dari pasangan</label><input id="joinCode" maxlength="6" placeholder="6 karakter" style="text-transform:uppercase"><button class="primary" id="join" style="width:100%">Gabung sekarang</button></div>
+<p class="muted" id="connection">Menghubungkan...</p>
+</section>
+<section id="lobby" class="card hidden">
+<div class="topline"><h2>Room kalian</h2><button class="smallbtn" id="leave">Keluar</button></div>
+<div class="roomcode" id="roomCode"></div><p class="muted" style="text-align:center">Bagikan kode ini ke pasangan.</p>
+<div class="players" id="players"></div>
+<div class="status" id="lobbyStatus">Menunggu pemain kedua...</div>
+<h3>Pilih permainan</h3><div class="gamegrid">
+<button class="gamechoice" data-game="quiz"><span class="emoji">💗</span>Couple Quiz</button>
+<button class="gamechoice" data-game="truth"><span class="emoji">🎲</span>Truth or Dare</button>
+<button class="gamechoice" data-game="memory"><span class="emoji">🧩</span>Memory Match</button>
+<button class="gamechoice" data-game="mix"><span class="emoji">🌷</span>Mode Campuran</button>
+</div>
+<p class="muted">Pilih game setelah kedua pemain masuk. Pemilihan berlaku untuk kedua perangkat.</p>
+</section>
+<section id="play" class="card hidden">
+<div class="topline"><div><span class="pill" id="gameLabel">Game</span><span class="pill" id="turnLabel">Giliran</span></div><button class="smallbtn" id="backLobby">Menu room</button></div>
+<div class="players" id="scoreboard"></div>
+<div id="gameArea"></div>
+</section>
+<footer>Couple Play · Pastel minimalis</footer>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* 1) Ganti konfigurasi ini dengan milik project Firebase kamu. */
+const firebaseConfig = {
+  apiKey: "AIzaSyAnfOQPSWNguzX_V694JA2py4gm0flQnug",
+  authDomain: "couple-f29eb.firebaseapp.com",
+  databaseURL: "https://couple-f29eb-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "couple-f29eb",
+  storageBucket: "couple-f29eb.firebasestorage.app",
+  messagingSenderId: "110741220895",
+  appId: "1:110741220895:web:21803c0418c0a15746af2a"
+};
+const $=id=>document.getElementById(id);
+let db=null,uid=null,roomId=null,playerName='',roomRef=null,unsubscribe=null,roomData=null;
+const quiz=[
+["Kalau pasangan sedang bad mood, apa yang paling membantu?",["Diberi waktu dulu","Diajak bicara pelan-pelan","Dikirimi pesan lucu","Ditanya apa yang dibutuhkan"]],
+["Kencan sederhana yang paling menyenangkan?",["Jalan sore","Masak bersama","Nonton film","Video call lama"]],
+["Hal kecil yang bikin merasa dihargai?",["Diingat hal penting","Diberi kabar","Didengarkan","Diberi dukungan"]],
+["Kalau punya satu hari luang bersama, pilih apa?",["Pergi ke tempat baru","Main game","Makan favorit","Istirahat sambil ngobrol"]],
+["Cara terbaik menyelesaikan salah paham?",["Bicara langsung","Tenangkan diri dulu","Telepon","Tulis pesan dengan jelas"]],
+["Hadiah yang paling berkesan?",["Surat buatan sendiri","Foto kenangan","Makanan favorit","Waktu bersama"]]
+];
+const truths=["Apa hal pertama yang membuatmu nyaman denganku?","Kenangan kita yang paling kamu suka apa?","Hal sederhana apa yang ingin kita lakukan bersama?","Apa kebiasaan baikku yang kamu hargai?","Apa hal baru yang ingin kamu pelajari bersama?","Kapan kamu merasa paling didukung?"];
+const dares=["Kirim satu pujian yang tulus.","Ceritakan kenangan lucu dalam 30 detik.","Pilih satu lagu yang mengingatkanmu pada pasangan.","Sebutkan tiga hal yang kamu syukuri hari ini.","Buat pose lucu untuk difoto, jika sama-sama nyaman.","Ucapkan satu harapan baik untuk pasangan."];
+const icons=["🌸","🍓","🌙","🐻","🍑","⭐","🧸","🌷"];
+function show(id){['setup','lobby','play'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function say(t){$('connection').textContent=t}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function safeName(s){return (s||'Pemain').trim().slice(0,18)||'Pemain'}
+function currentPlayer(){return roomData?.players?.[uid]}
+function isMyTurn(){return roomData?.gameState?.turn===uid}
+function initFirebase(){
+ try{
+  if(firebaseConfig.apiKey==="ISI_API_KEY"){say("Belum terhubung. Isi konfigurasi Firebase terlebih dahulu.");return}
+  firebase.initializeApp(firebaseConfig);db=firebase.database();firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;say("Terhubung ke server.")}).catch(e=>say("Gagal masuk: "+e.message));
+ }catch(e){say("Konfigurasi Firebase belum benar.")}
+}
+function listenRoom(){
+ if(unsubscribe)unsubscribe();
+ roomRef=db.ref('rooms/'+roomId);
+ const cb=s=>{roomData=s.val();if(!roomData){say('Room tidak ditemukan.');return}renderRoom()};
+ roomRef.on('value',cb);unsubscribe=()=>roomRef.off('value',cb);
+}
+async function createRoom(){
+ if(!db||!uid)return alert('Atur Firebase terlebih dahulu. Lihat petunjuk di bawah file.');
+ playerName=safeName($('name').value);roomId=code();
+ const data={createdAt:Date.now(),host:uid,players:{[uid]:{name:playerName,score:0}},game:null,gameState:null};
+ try{await db.ref('rooms/'+roomId).set(data);listenRoom();}catch(e){alert('Tidak bisa membuat room: '+e.message)}
+}
+async function joinRoom(){
+ if(!db||!uid)return alert('Atur Firebase terlebih dahulu.');
+ playerName=safeName($('name').value);const c=$('joinCode').value.trim().toUpperCase();
+ if(c.length!==6)return alert('Masukkan kode room 6 karakter.');
+ roomId=c;roomRef=db.ref('rooms/'+roomId);
+ try{const s=await roomRef.get();if(!s.exists())return alert('Room tidak ditemukan. Periksa kodenya.');if(Object.keys(s.val().players||{}).length>=2&&!s.val().players[uid])return alert('Room sudah penuh.');await roomRef.child('players/'+uid).set({name:playerName,score:0});listenRoom()}catch(e){alert('Gagal bergabung: '+e.message)}
+}
+function renderRoom(){
+ show(roomData.game?'play':'lobby');$('roomCode').textContent=roomId;
+ const ps=Object.entries(roomData.players||{});
+ const html=ps.map(([id,p])=>`<div class="player">${id===uid?'Kamu':'Pemain'}<b>${escapeHtml(p.name)}</b><span class="muted">${p.score||0} poin</span></div>`).join('');
+ $('players').innerHTML=html;$('scoreboard').innerHTML=html;
+ $('lobbyStatus').textContent=ps.length<2?'Menunggu pemain kedua bergabung...':'Kalian berdua sudah siap. Pilih permainan.';
+ if(roomData.game)renderGame();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function random(a){return a[Math.floor(Math.random()*a.length)]}
+async function startGame(g){
+ if(Object.keys(roomData.players||{}).length<2)return alert('Tunggu sampai pemain kedua bergabung.');
+ const ids=Object.keys(roomData.players);
+ let state={turn:ids[0],round:0,answers:{},deck:[],flipped:[],matched:[],moves:0,question:null,kind:null};
+ if(g==='memory'||g==='mix')state.deck=[...icons,...icons].sort(()=>Math.random()-.5);
+ if(g==='quiz'||g==='mix'){state.kind='quiz';state.question=random(quiz);state.round=0}
+ else if(g==='truth'){state.kind='truth';state.question=random([...truths,...dares]);state.truthType=Math.random()<.5?'Truth':'Dare'}
+ await roomRef.update({game:g,gameState:state});
+}
+function renderGame(){
+ const s=roomData.gameState||{},g=roomData.game;
+ $('gameLabel').textContent=({quiz:'Couple Quiz',truth:'Truth or Dare',memory:'Memory Match',mix:'Mode Campuran'})[g]||g;
+ $('turnLabel').textContent=isMyTurn()?'Giliran kamu':'Menunggu pasangan';
+ if(g==='quiz')renderQuiz(s);else if(g==='truth')renderTruth(s);else if(g==='memory')renderMemory(s);else renderMix(s);
+}
+function renderQuiz(s){
+ const q=s.question||quiz[0],answered=Object.keys(s.answers||{}).length;
+ let content=`<div class="question">${escapeHtml(q[0])}</div><div class="answers">`;
+ q[1].forEach((a,i)=>content+=`<button ${s.answers?.[uid]!==undefined?'disabled':''} onclick="answerQuiz(${i})">${String.fromCharCode(65+i)}. ${escapeHtml(a)}</button>`);
+ content+='</div>';
+ if(answered)content+=`<div class="status">${answered}/2 sudah menjawab. ${answered===2?'Kalian sudah menjawab! Lanjutkan ke pertanyaan berikutnya.':'Menunggu jawaban pasangan...'}</div>`;
+ if(answered===2)content+=`<button class="primary" style="width:100%" onclick="nextQuiz()">Pertanyaan berikutnya</button>`;
+ $('gameArea').innerHTML=content;
+}
+async function answerQuiz(i){if(!isMyTurn()&&roomData.gameState.answers?.[uid]!==undefined)return;await roomRef.child('gameState/answers/'+uid).set(i);const s=roomData.gameState;if(Object.keys(s.answers||{}).length===1){const other=Object.keys(roomData.players).find(x=>x!==uid);await roomRef.child('gameState/turn').set(other)}}
+async function nextQuiz(){
+ const ids=Object.keys(roomData.players),s=roomData.gameState;
+ const a=s.answers||{};if(Object.keys(a).length<2)return;
+ if(a[ids[0]]===a[ids[1]]){for(const id of ids)await roomRef.child('players/'+id+'/score').set((roomData.players[id].score||0)+1)}
+ const next=random(quiz);await roomRef.update({gameState:{...s,question:next,answers:{},round:(s.round||0)+1,turn:ids[(s.round+1)%2]}});
+}
+function renderTruth(s){
+ $('gameArea').innerHTML=`<div class="question">${escapeHtml(s.question||'Pilih Truth atau Dare')}</div><div class="status" style="text-align:center">${s.truthType||'Giliran pemain'}</div><button class="primary" style="width:100%" onclick="nextTruth()">Selesai, ganti giliran</button><p class="muted">Kamu boleh melewati tantangan yang membuatmu tidak nyaman.</p>`;
+}
+async function nextTruth(){const ids=Object.keys(roomData.players),s=roomData.gameState;const type=Math.random()<.5?'Truth':'Dare';const q=random(type==='Truth'?truths:dares);await roomRef.update({gameState:{...s,turn:ids[(ids.indexOf(s.turn)+1)%ids.length],question:q,truthType:type,round:(s.round||0)+1}})}
+function renderMemory(s){
+ let h=`<p class="muted">Cocokkan pasangan kartu. Pemain bergantian. Langkah: ${s.moves||0}</p><div class="memory">`;
+ s.deck.forEach((v,i)=>{let open=(s.flipped||[]).includes(i)||(s.matched||[]).includes(i);h+=`<button class="tile ${open?'open':''}" onclick="flipCard(${i})" ${open||!isMyTurn()?'disabled':''}>${open? v:'♡'}</button>`});
+ h+='</div><div class="status">'+(s.matched||[]).length/2+' dari 8 pasangan ditemukan.</div>';
+ if((s.matched||[]).length===16)h+='<h3 style="text-align:center">Kalian berhasil menemukan semua pasangan!</h3><button class="primary" style="width:100%" onclick="resetMemory()">Main lagi</button>';
+ $('gameArea').innerHTML=h;
+}
+async function flipCard(i){
+ const s=roomData.gameState;if(!isMyTurn()||(s.flipped||[]).length>=2||(s.flipped||[]).includes(i))return;
+ let f=[...(s.flipped||[]),i];await roomRef.child('gameState/flipped').set(f);
+ if(f.length===2){let match=s.deck[f[0]]===s.deck[f[1]];
+  setTimeout(async()=>{const latest=(await roomRef.child('gameState').get()).val();let matched=[...(latest.matched||[])],turn=latest.turn;
+   if(match){matched.push(...f);await roomRef.child('players/'+uid+'/score').set((roomData.players[uid].score||0)+1)}
+   else{const ids=Object.keys(roomData.players);turn=ids[(ids.indexOf(uid)+1)%ids.length]}
+   await roomRef.update({gameState:{...latest,flipped:[],matched,turn,moves:(latest.moves||0)+1}});
+  },850)
+ }
+}
+async function resetMemory(){let s=roomData.gameState;await roomRef.update({gameState:{...s,deck:[...icons,...icons].sort(()=>Math.random()-.5),flipped:[],matched:[],moves:0}})}
+function renderMix(s){
+ if(s.kind==='quiz'){renderQuiz(s);$('gameArea').insertAdjacentHTML('beforeend',`<button class="soft" style="width:100%;margin-top:10px" onclick="switchMix('truth')">Ganti ke Truth or Dare</button><button class="soft" style="width:100%;margin-top:8px" onclick="switchMix('memory')">Ganti ke Memory Match</button>`);return}
+ if(s.kind==='truth'){renderTruth(s);$('gameArea').insertAdjacentHTML('beforeend',`<button class="soft" style="width:100%;margin-top:10px" onclick="switchMix('quiz')">Ganti ke Couple Quiz</button><button class="soft" style="width:100%;margin-top:8px" onclick="switchMix('memory')">Ganti ke Memory Match</button>`);return}
+ if(s.kind==='memory'){renderMemory(s);$('gameArea').insertAdjacentHTML('beforeend',`<button class="soft" style="width:100%;margin-top:10px" onclick="switchMix('quiz')">Ganti ke Couple Quiz</button><button class="soft" style="width:100%;margin-top:8px" onclick="switchMix('truth')">Ganti ke Truth or Dare</button>`);return}
+ $('gameArea').innerHTML=`<div class="question">Mode Campuran</div><p class="muted" style="text-align:center">Pilih permainan berikutnya untuk dimainkan bersama.</p><div class="gamegrid"><button class="gamechoice" onclick="switchMix('quiz')">💗 Quiz</button><button class="gamechoice" onclick="switchMix('truth')">🎲 Truth or Dare</button><button class="gamechoice" onclick="switchMix('memory')">🧩 Memory</button><button class="gamechoice" onclick="nextMix()">🌷 Acak berikutnya</button></div>`;
+}
+async function switchMix(g){const ids=Object.keys(roomData.players);let s=roomData.gameState;if(g==='quiz')s={...s,kind:'quiz',question:random(quiz),answers:{}};if(g==='truth'){let t=Math.random()<.5?'Truth':'Dare';s={...s,kind:'truth',truthType:t,question:random(t==='Truth'?truths:dares)}}if(g==='memory')s={...s,deck:[...icons,...icons].sort(()=>Math.random()-.5),flipped:[],matched:[],moves:0};await roomRef.update({game:'mix',gameState:s})}
+async function nextMix(){await switchMix(random(['quiz','truth','memory']))}
+$('create').onclick=createRoom;$('showJoin').onclick=()=>$('joinBox').classList.toggle('hidden');$('join').onclick=joinRoom;
+$('leave').onclick=async()=>{if(roomRef&&uid){await roomRef.child('players/'+uid).remove();if(unsubscribe)unsubscribe()}roomId=null;roomData=null;show('setup')};
+$('backLobby').onclick=async()=>{if(roomData.host===uid)await roomRef.update({game:null,gameState:null});else alert('Host dapat mengembalikan room ke menu.');};
+document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>startGame(b.dataset.game));
+initFirebase();
+</script>
+</body></html>
