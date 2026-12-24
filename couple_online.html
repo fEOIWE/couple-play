@@ -202,7 +202,19 @@ async function nextMix(){await switchMix(random(['quiz','truth','memory']))}
 $('create').onclick=createRoom;$('showJoin').onclick=()=>$('joinBox').classList.toggle('hidden');$('join').onclick=joinRoom;
 $('leave').onclick=async()=>{if(roomRef&&uid){await roomRef.child('players/'+uid).remove();if(unsubscribe)unsubscribe()}roomId=null;roomData=null;show('setup')};
 $('backLobby').onclick=async()=>{if(roomData.host===uid)await roomRef.update({game:null,gameState:null});else alert('Host dapat mengembalikan room ke menu.');};
-document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>startGame(b.dataset.game));
+document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>startGame(b.dataset.game));function listenRoom(){
+ if(unsubscribe)unsubscribe();
+ const ref=db.ref('rooms/'+roomId);
+ roomRef=ref;
+ const handler=snap=>{
+  const val=snap.val();
+  if(!val||!val.players||!val.players[uid])return;
+  roomData=val;
+  renderRoom();
+ };
+ ref.on('value',handler,e=>alert('Gagal membaca room: '+e.message));
+ unsubscribe=()=>ref.off('value',handler);
+}
 initFirebase();
 </script>
 </body></html>
