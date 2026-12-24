@@ -88,15 +88,31 @@ function currentPlayer(){return roomData?.players?.[uid]}
 function isMyTurn(){return roomData?.gameState?.turn===uid}
 function initFirebase(){
  try{
-  if(firebaseConfig.apiKey==="ISI_API_KEY"){say("Belum terhubung. Isi konfigurasi Firebase terlebih dahulu.");return}
-  firebase.initializeApp(firebaseConfig);db=firebase.database();firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;say("Terhubung ke server.")}).catch(e=>say("Gagal masuk: "+e.message));
- }catch(e){say("Konfigurasi Firebase belum benar.")}
-}
-function listenRoom(){
- if(unsubscribe)unsubscribe();
- roomRef=db.ref('rooms/'+roomId);
- const cb=s=>{roomData=s.val();if(!roomData){say('Room tidak ditemukan.');return}renderRoom()};
- roomRef.on('value',cb);unsubscribe=()=>roomRef.off('value',cb);
+  if(!firebaseConfig.apiKey || firebaseConfig.apiKey==="ISI_API_KEY"){
+   say("Konfigurasi Firebase belum lengkap.");
+   return;
+  }
+
+  if(!firebase.apps.length){
+   firebase.initializeApp(firebaseConfig);
+  }
+
+  db=firebase.database();
+
+  firebase.auth().signInAnonymously()
+   .then(c=>{
+    uid=c.user.uid;
+    say("Terhubung ke server.");
+   })
+   .catch(e=>{
+    say("Gagal masuk: "+e.code+" - "+e.message);
+    console.error(e);
+   });
+
+ }catch(e){
+  say("Kesalahan Firebase: "+e.message);
+  console.error(e);
+ }
 }
 async function createRoom(){
  if(!db||!uid)return alert('Atur Firebase terlebih dahulu. Lihat petunjuk di bawah file.');
